@@ -96,6 +96,50 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const removeCommandPrefix = (commandLine, command) => {
+	if (!command) {
+		return;
+	}
+
+	if (commandLine === command) {
+		return '';
+	}
+
+	const commandWithSpace = `${command} `;
+	if (commandLine.startsWith(commandWithSpace)) {
+		return commandLine.slice(commandWithSpace.length).trim();
+	}
+};
+
+const extractArguments = (commandLine, executablePath, commandName) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	const trimmedCommandLine = commandLine.trim();
+
+	const quotedCommandMatch = trimmedCommandLine.match(/^"([^"]+)"(?:\s+|$)/);
+	if (quotedCommandMatch) {
+		return trimmedCommandLine.slice(quotedCommandMatch[0].length).trim();
+	}
+
+	const executableName = executablePath ? path.basename(executablePath) : '';
+	const commandCandidates = [
+		executablePath,
+		executableName,
+		commandName,
+	];
+
+	for (const commandCandidate of commandCandidates) {
+		const arguments_ = removeCommandPrefix(trimmedCommandLine, commandCandidate);
+		if (arguments_ !== undefined) {
+			return arguments_;
+		}
+	}
+
+	return '';
+};
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -127,6 +171,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 
 	// Resolve executable path from command line
 	const resolvedExecutablePath = resolveExecutablePath(process.platform, parsedProcessId, command);
+	const processArguments = extractArguments(command, resolvedExecutablePath, commandName);
 
 	// Derive process name: prefer basename of path, fallback to command name
 	const derivedProcessName = resolvedExecutablePath ? path.basename(resolvedExecutablePath) : (commandName || '');
@@ -139,6 +184,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: processArguments,
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
