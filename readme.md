@@ -28,6 +28,7 @@ Returns a `Promise<ProcessDescriptor[]>` with the running processes.
 On macOS and Linux:
 - The `name` property is truncated to 15 characters by the system
 - The `cmd` property contains the full command line with arguments
+- The `args` property contains the command line arguments without the executable path
 - The `cpu` property is the CPU usage percentage (0-100)
 - The `memory` property is the memory usage percentage (0-100)
 - The `path` property is a best-effort attempt to get the full executable path:
@@ -36,7 +37,7 @@ On macOS and Linux:
   - Falls back to `comm` (which may be truncated)
 - The `startTime` property contains the process start time as a Date object
 
-The `cmd`, `cpu`, `memory`, `uid`, `path`, and `startTime` properties are not available on Windows.
+The `cmd`, `args`, `cpu`, `memory`, `uid`, `path`, and `startTime` properties are not available on Windows.
 
 #### options
 

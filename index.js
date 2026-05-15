@@ -96,6 +96,30 @@ const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) 
 	return extractExecutablePath(commandLine);
 };
 
+const stripCommandPrefix = (commandLine, commandPrefix) => {
+	if (!commandLine || !commandPrefix) {
+		return undefined;
+	}
+
+	const quotedCommandPrefix = `"${commandPrefix}"`;
+
+	if (commandLine === commandPrefix || commandLine === quotedCommandPrefix) {
+		return '';
+	}
+
+	if (commandLine.startsWith(`${commandPrefix} `)) {
+		return commandLine.slice(commandPrefix.length).trimStart();
+	}
+
+	if (commandLine.startsWith(`${quotedCommandPrefix} `)) {
+		return commandLine.slice(quotedCommandPrefix.length).trimStart();
+	}
+
+	return undefined;
+};
+
+const extractArguments = (commandLine, executablePath, commandName) => stripCommandPrefix(commandLine, executablePath) ?? stripCommandPrefix(commandLine, commandName) ?? '';
+
 // Parse and validate numeric field with fallback
 const parseNumericField = (fieldValue, parserFunction = Number.parseInt, defaultValue = 0) => {
 	if (!fieldValue) {
@@ -127,6 +151,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 
 	// Resolve executable path from command line
 	const resolvedExecutablePath = resolveExecutablePath(process.platform, parsedProcessId, command);
+	const commandArguments = extractArguments(command || '', resolvedExecutablePath, commandName || '');
 
 	// Derive process name: prefer basename of path, fallback to command name
 	const derivedProcessName = resolvedExecutablePath ? path.basename(resolvedExecutablePath) : (commandName || '');
@@ -139,6 +164,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: commandArguments,
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
